@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>My Spending</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Spending">
+<meta name="theme-color" content="#0D3B2A" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1A13" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF7EE; --card: #FFFFFF; --ink: #0D3B2A; --text: #0D3B2A;
+    --muted: rgba(13, 59, 42, .58); --track: rgba(13, 59, 42, .08);
+    --accent: #1FA855; --accent-text: #158A43; --accent-soft: #DDF3E2;
+    --up: #D9443F; --down: #158A43; --statusbar: #0D3B2A;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0C1A13; --card: #15291E; --ink: #020A06; --text: #E8F5EC;
+      --muted: rgba(232, 245, 236, .6); --track: rgba(232, 245, 236, .1);
+      --accent: #2ECC71; --accent-text: #5BD98A; --accent-soft: #1C3B2A;
+      --up: #FF7A7A; --down: #5BD98A; --statusbar: #0C1A13;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--paper); color: var(--text); overflow-x: hidden; }
+  /* While a sheet is open the page behind it stays put (iOS ignores overflow:hidden alone). */
+  body.locked { position: fixed; left: 0; right: 0; overflow: hidden; }
+  body { font-family: 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif; font-weight: 700; min-height: 100vh; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: none; background: none; padding: 0; cursor: pointer; }
+  .wrap { max-width: 540px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 18px calc(130px + env(safe-area-inset-bottom)); }
+  /* Full screen: a strip behind the clock and battery so they stay readable over the page. */
+  .statusbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--statusbar); z-index: 9; }
+  .ic { flex: none; display: inline-block; vertical-align: -3px; }
+
+  /* Cartoon look: thick outline + solid offset shadow */
+  .toon { border: 3px solid var(--ink); border-radius: 26px; box-shadow: 4px 6px 0 var(--ink); background: var(--card); }
+  .press { transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); cursor: pointer; }
+  .press:active { transform: scale(.955); }
+  .st { text-shadow: 2px 3px 0 var(--ink); }
+  .muted { color: var(--muted); }
+
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 22px; }
+  .hello { color: var(--muted); font-size: 15px; font-weight: 800; }
+  h1 { font-size: clamp(24px, 7.6vw, 34px); font-weight: 900; margin: 0; letter-spacing: -.5px; line-height: 1.1; white-space: nowrap;
+       display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; border: 3px solid var(--ink);
+          box-shadow: 2px 3px 0 var(--ink); display: grid; place-items: center; }
+  .top-btns { display: flex; gap: 10px; }
+  .icon-btn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; box-shadow: 2px 4px 0 var(--ink); color: var(--text); }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; background: #fff; color: #0D3B2A; border: 2px solid var(--ink); border-radius: 99px;
+          padding: 5px 11px; font-size: 13px; font-weight: 900; white-space: nowrap; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; color: #fff; padding: 20px; border-radius: 30px; box-shadow: 4px 7px 0 var(--ink); display: block; width: 100%; text-align: left; margin-bottom: 22px; }
+  .bubbles span { position: absolute; border-radius: 50%; background: rgba(255,255,255,.16); pointer-events: none; }
+  .bubbles .b1 { width: 170px; height: 170px; right: -50px; top: -60px; }
+  .bubbles .b2 { width: 90px; height: 90px; left: 45%; bottom: -30px; background: rgba(255,255,255,.1); }
+  .bubbles .b3 { width: 34px; height: 34px; right: 120px; top: 34px; }
+  .bubbles .ring { width: 22px; height: 22px; background: none; border: 3px solid rgba(255,255,255,.45); right: 38%; top: 46%; }
+  .hero > *:not(.bubbles) { position: relative; }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .hero h2 { margin: 10px 0 0; font-size: 22px; font-weight: 900; }
+  .badge { width: 78px; height: 78px; flex: none; border-radius: 50%; background: #fff; border: 3px solid var(--ink);
+           box-shadow: 2px 4px 0 var(--ink); display: grid; place-items: center; animation: bob 1.4s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-3px); } }
+  .label { font-size: 15px; font-weight: 900; opacity: .92; margin-top: 16px; }
+  .big { font-size: clamp(36px, 12vw, 52px); font-weight: 900; line-height: 1.05; letter-spacing: -1px; overflow-wrap: anywhere; }
+  .mood { font-size: 16px; font-weight: 800; margin: 4px 0 14px; }
+  .budget-note { font-size: 13px; font-weight: 900; margin: 6px 0 14px; }
+  .cta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 14px; font-weight: 900; margin-top: 14px; }
+  .center { text-align: center; justify-content: center; }
+
+  /* Chunky bars */
+  .bar { height: 14px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; }
+  .hero .bar { background: rgba(255,255,255,.35); height: 17px; }
+
+  /* Chart */
+  .card-pad { padding: 18px; margin-bottom: 22px; }
+  .card-title { font-size: 18px; font-weight: 900; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 185px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 5px; cursor: pointer; }
+  .col .val { font-size: 11px; font-weight: 900; }
+  .barv { width: 100%; border: 2.5px solid var(--ink); border-radius: 12px 12px 6px 6px; }
+  .col .mon { font-size: 13px; font-weight: 800; }
+
+  /* Month cards */
+  .section { font-size: 24px; font-weight: 900; margin: 6px 0 14px; }
+  .month { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 22px; margin-bottom: 16px; box-shadow: 3px 5px 0 var(--ink); }
+  .disc { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 3px solid var(--ink); color: #fff;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; text-shadow: 1px 2px 0 rgba(2, 30, 15, .45); }
+  .disc b { font-size: 15px; font-weight: 900; }
+  .disc small { font-size: 11px; font-weight: 900; opacity: .95; }
+  .mbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mtitle { font-size: 17px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtotal { font-size: 17px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .small { font-size: 13px; }
+  .caption { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .month .bar { height: 11px; }
+  .chip-change { font-size: 12px; font-weight: 900; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .chip-change.up { color: var(--up); background: rgba(217, 68, 63, .14); }
+  .chip-change.down { color: var(--down); background: rgba(31, 168, 85, .16); }
+  .chev { color: var(--muted); }
+  .link { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 15px; font-weight: 900; color: var(--accent-text); cursor: pointer; }
+  .title-row { justify-content: space-between; }
+  .title-row > span { display: flex; align-items: center; gap: 8px; }
+  .spacer { visibility: hidden; }
+  .nowrap { white-space: nowrap; flex-shrink: 0; }
+
+  /* Detail */
+  .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 20px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px 9px 12px; border-radius: 99px; box-shadow: 2px 4px 0 var(--ink); font-weight: 900; }
+  .detail-title { font-size: 20px; justify-content: center; flex: 1; }
+  .cat { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .cat:last-child { margin-bottom: 0; }
+  .emo { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 2.5px solid var(--ink); display: grid; place-items: center; color: var(--text); }
+  .day { display: flex; justify-content: space-between; font-size: 15px; font-weight: 900; color: var(--muted); margin: 22px 4px 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 20px; margin-bottom: 12px; box-shadow: 3px 5px 0 var(--ink); }
+  .row .emo { width: 48px; height: 48px; }
+  .rbody { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .rbody b { font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rbody small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ramt { font-size: 16px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* FAB */
+  .fab { position: fixed; right: 22px; bottom: calc(26px + env(safe-area-inset-bottom)); width: 66px; height: 66px; border-radius: 50%; color: #fff; display: grid; place-items: center;
+         background: linear-gradient(135deg, #1FA855, #8BD346); border: 3px solid var(--ink); box-shadow: 3px 5px 0 var(--ink); z-index: 5; }
+
+  /* Bottom sheet */
+  #sheet { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; z-index: 10; overscroll-behavior: contain; }
+  #sheet.open { display: flex; }
+  .scrim { position: absolute; inset: 0; background: rgba(2, 20, 10, .45); }
+  .sheet { position: relative; width: 100%; max-width: 540px; max-height: 92vh; max-height: 92dvh; overflow-x: hidden; overflow-y: auto;
+           overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: 28px 28px 0 0; border-bottom: none;
+           box-shadow: none; padding: 16px 18px calc(34px + env(safe-area-inset-bottom)); animation: up .25s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: 17px; }
+  .sheet-head button { color: var(--accent-text); font-weight: 900; font-size: 16px; padding: 6px 2px; }
+  .sheet-head button[disabled] { opacity: .4; }
+  /* 16px+ text stops iOS zooming in when a box is tapped. */
+  .field { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 13px 15px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper);
+           margin-bottom: 12px; outline: none; font-weight: 800; font-size: 16px; }
+  /* iOS draws date boxes wider than the screen unless their native look is turned off. */
+  .field[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 54px; text-align: left; }
+  .field[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+  textarea.field { resize: none; }
+  .field:focus { border-color: var(--accent); }
+  .amount-row { display: flex; align-items: center; gap: 10px; }
+  .amount-row span { font-weight: 900; color: var(--muted); }
+  .amount-row input { border: none; background: none; outline: none; flex: 1; font-size: 30px; font-weight: 900; min-width: 0; padding: 0; }
+  .lab { display: block; font-size: 14px; font-weight: 900; margin: 4px 2px 6px; }
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
+  .chip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 9px; border: 2.5px solid var(--ink); border-radius: 16px;
+          background: var(--paper); transition: transform .15s; }
+  .chip span { font-size: 11px; font-weight: 900; text-align: center; line-height: 1.15; }
+  .chip.on { background: var(--c); color: #0D3B2A; box-shadow: 2px 3px 0 var(--ink); transform: translateY(-2px); }
+  .wide { width: 100%; padding: 13px; margin-top: 8px; border-radius: 16px; font-weight: 900; box-shadow: 3px 5px 0 var(--ink);
+          display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .danger { background: #E5484D; color: #fff; border: 3px solid var(--ink); }
+  .hint { background: var(--accent-soft); border: 2.5px solid var(--ink); border-radius: 16px; padding: 10px 14px; font-weight: 900; margin: 0 0 14px; }
+
+  /* Key / loading / error screens */
+  .center-screen { min-height: 85vh; display: grid; place-items: center; }
+  .keycard { padding: 26px 22px; text-align: center; width: 100%; max-width: 400px; }
+  .keycard .badge { margin: 0 auto 14px; animation: none; }
+  .keycard h2 { margin: 0 0 6px; font-size: 24px; font-weight: 900; }
+  .keycard p { margin: 0 0 16px; color: var(--muted); }
+  .btn { width: 100%; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #1FA855, #8BD346); color: #fff; font-weight: 900; font-size: 17px;
+         border: 3px solid var(--ink); box-shadow: 3px 5px 0 var(--ink); text-shadow: 1px 2px 0 rgba(2, 30, 15, .35); }
+  .err { color: var(--up) !important; margin-top: 12px !important; }
+  .coin { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; background: linear-gradient(135deg, #1FA855, #8BD346); border: 3px solid var(--ink);
+          box-shadow: 2px 4px 0 var(--ink); display: grid; place-items: center; color: #fff; animation: hop .6s ease-in-out infinite alternate; }
+  @keyframes hop { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-18px) rotate(8deg); } }
+
+  #toast { position: fixed; left: 50%; bottom: 110px; transform: translate(-50%, 30px); opacity: 0; transition: all .3s cubic-bezier(.3, 1.5, .5, 1);
+           background: var(--card); border: 3px solid var(--ink); box-shadow: 3px 5px 0 var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 900;
+           z-index: 20; max-width: 90vw; text-align: center; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="statusbar"></div>
+<div class="wrap" id="app"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script>
+const CATS = [{"name":"Food & Dining","emoji":"🍔","color":"#FF8A3D","keywords":["uber eats","doordash","deliveroo","keeta","just eat","foodpanda","cafe","café","coffee","starbucks","restaurant","pizza","burger","mcdonald","kfc","subway","bakery","bistro","grill","sushi","taco","domino","pub","bar "]},{"name":"Groceries","emoji":"🛒","color":"#2ECC71","keywords":["parknshop","wellcome","aeon","yata","7-eleven","circle k","grocery","supermarket","market","whole foods","trader joe","tesco","sainsbury","aldi","lidl","costco","walmart","kroger","safeway","carrefour","keells","cargills","spar","co-op"]},{"name":"Transport","emoji":"🚕","color":"#3D8BFF","keywords":["mtr","octopus","citybus","kmb","uber","lyft","bolt","pickme","grab","taxi","cab","fuel","petrol","gas station","shell","chevron","exxon","bp ","parking","metro","transit","railway","train","bus","toll","tfl"]},{"name":"Bills & Utilities","emoji":"💡","color":"#FFC13D","keywords":["electric","water","internet","broadband","mobile","telecom","dialog","vodafone","verizon","at&t","t-mobile","insurance","rent","utility"]},{"name":"Entertainment","emoji":"🎬","color":"#9B5CFF","keywords":["netflix","spotify","disney","hulu","youtube","cinema","movie","theatre","theater","steam","playstation","xbox","nintendo","concert","ticket"]},{"name":"Health","emoji":"💊","color":"#FF5A5A","keywords":["pharmacy","chemist","clinic","hospital","doctor","dental","medical","gym","fitness","boots","cvs","walgreens"]},{"name":"Travel","emoji":"✈️","color":"#00C2D1","keywords":["airline","airways","air ","hotel","airbnb","booking.com","expedia","hostel","resort"]},{"name":"Shopping","emoji":"🛍️","color":"#FF5E9C","keywords":["amazon","apple","ikea","target","store","shop","mall","zara","h&m","uniqlo","nike","adidas","best buy","ebay"]},{"name":"Other","emoji":"💳","color":"#9AA0B4","keywords":[]}];
+const CURRENCIES = ["AED","AFN","ALL","AMD","ANG","AOA","ARS","AUD","AWG","AZN","BAM","BBD","BDT","BGN","BHD","BIF","BMD","BND","BOB","BRL","BSD","BTN","BWP","BYN","BZD","CAD","CDF","CHF","CLP","CNY","COP","CRC","CUP","CVE","CZK","DJF","DKK","DOP","DZD","EGP","ERN","ETB","EUR","FJD","FKP","GBP","GEL","GHS","GIP","GMD","GNF","GTQ","GYD","HKD","HNL","HTG","HUF","IDR","ILS","INR","IQD","IRR","ISK","JMD","JOD","JPY","KES","KGS","KHR","KMF","KRW","KWD","KYD","KZT","LAK","LBP","LKR","LRD","LSL","LYD","MAD","MDL","MGA","MKD","MMK","MNT","MOP","MRU","MUR","MVR","MWK","MXN","MYR","MZN","NAD","NGN","NIO","NOK","NPR","NZD","OMR","PAB","PEN","PGK","PHP","PKR","PLN","PYG","QAR","RON","RSD","RUB","RWF","SAR","SBD","SCR","SDG","SEK","SGD","SHP","SLE","SOS","SRD","SSP","STN","SYP","SZL","THB","TJS","TMT","TND","TOP","TRY","TTD","TWD","TZS","UAH","UGX","USD","UYU","UZS","VES","VND","VUV","WST","XAF","XCD","XOF","XPF","YER","ZAR","ZMW"];
+const URL_KEY = '';
+
+const LS_KEY = 'mySpendingAppKey';
+// HOSTED: this page is on its own website (e.g. GitHub Pages) and talks to Apps Script over the web.
+const HOSTED = !(window.google && google.script && google.script.run);
+const LS_API = 'mySpendingApiUrl';
+const API_RE = /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+const DAY = 864e5;
+const CAT = Object.fromEntries(CATS.map(c => [c.name, c]));
+const OTHER = CAT['Other'];
+
+// Every month gets its own shade of green.
+const PALETTE = [['#0F9D58', '#6CCB4B'], ['#11998E', '#2ED573'], ['#1E7B4F', '#45C486'],
+                 ['#4C9A2A', '#8CC63F'], ['#00796B', '#3DBE8B'], ['#2F855A', '#7BC96F']];
+
+// Category look: colour + line icon (overrides the colours in Code.gs, so only this file needs updating).
+const CAT_STYLE = {
+  'Food & Dining': ['#8BC34A', 'utensils'], 'Groceries': ['#2E9E5B', 'cart'], 'Transport': ['#13A3A5', 'car'],
+  'Bills & Utilities': ['#C2CF3A', 'zap'], 'Entertainment': ['#4CB894', 'film'], 'Health': ['#6E9E3A', 'heart'],
+  'Travel': ['#1B998B', 'plane'], 'Shopping': ['#7DD3A0', 'bag'], 'Other': ['#90A99B', 'card'],
+};
+const catColor = name => (CAT_STYLE[name] || CAT_STYLE.Other)[0];
+const catIcon = name => (CAT_STYLE[name] || CAT_STYLE.Other)[1];
+
+// Line icons (24×24, stroke-based).
+const ICONS = {
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+  chev: '<path d="m9 18 6-6-6-6"/>',
+  arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+  pie: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  check: '<circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  up: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
+  down: '<path d="M22 17 13.5 8.5 8.5 13.5 2 7"/><path d="M16 17h6v-6"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  film: '<rect x="2" y="2" width="20" height="20" rx="2.18"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+};
+const icon = (name, size = 18, color = 'currentColor', width = 2.4) =>
+  `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
+const S = { key: null, settings: { currency: '', budget: 0, cycleDay: 1 }, payments: [], learned: {},
+            view: { name: 'home' }, stack: [], editor: null, loaded: false, loadError: null, keyError: null };
+
+// ───────── small helpers ─────────
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cur = () => S.settings.currency || 'USD';
+const sum = rows => rows.reduce((t, p) => t + p.amount, 0);
+const catOf = name => CAT[name] || OTHER;
+const pct = x => Math.max(0, Math.min(100, x * 100));
+
+function money(v, code) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: code || 'USD' }).format(v); }
+  catch (e) { return (code || '') + ' ' + Number(v).toFixed(2); }
+}
+function compact(v) {
+  try { return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(v); }
+  catch (e) { return String(Math.round(v)); }
+}
+function currencyName(c) {
+  try { return new Intl.DisplayNames(undefined, { type: 'currency' }).of(c); } catch (e) { return c; }
+}
+function groupSum(rows, keyFn) {
+  const o = {};
+  rows.forEach(r => { const k = keyFn(r); o[k] = (o[k] || 0) + r.amount; });
+  return o;
+}
+function lsGet() { try { return localStorage.getItem(LS_KEY); } catch (e) { return null; } }
+function lsSet(v) { try { v ? localStorage.setItem(LS_KEY, v) : localStorage.removeItem(LS_KEY); } catch (e) {} }
+
+function apiGet() { try { return localStorage.getItem(LS_API) || ''; } catch (e) { return ''; } }
+function apiSet(v) { try { v ? localStorage.setItem(LS_API, v) : localStorage.removeItem(LS_API); } catch (e) {} }
+
+function call(fn, ...args) {
+  if (!HOSTED) {
+    return new Promise((resolve, reject) =>
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args));
+  }
+  // text/plain keeps this a "simple" request, which Apps Script answers without a CORS preflight.
+  return fetch(S.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ api: fn, key: args[0], args: args.slice(1) }) })
+    .catch(() => { throw new Error('NO_CONNECTION'); })
+    .then(r => r.json().catch(() => { throw new Error('BAD_LINK'); }))
+    .then(j => { if (!j || !j.ok) throw new Error((j && j.error) || 'Something went wrong'); return j.data; });
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ───────── billing periods ─────────
+function periodOf(t, startDay) {
+  const d = new Date(t), day = Math.min(28, Math.max(1, startDay || 1));
+  let y = d.getFullYear(), m = d.getMonth();
+  if (d.getDate() < day) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+  const start = new Date(y, m, day), end = new Date(y, m + 1, day);
+  return { start, end, startDay: day, key: start.getFullYear() + '-' + String(start.getMonth() + 1).padStart(2, '0') };
+}
+const prevPeriod = p => periodOf(p.start.getTime() - 1, p.startDay);
+const isCurrent = p => Date.now() >= p.start.getTime() && Date.now() < p.end.getTime();
+const totalDays = p => Math.round((p.end - p.start) / DAY);
+function elapsedDays(p) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.max(1, Math.min(totalDays(p), Math.round((today - p.start) / DAY) + 1));
+}
+function periodTitle(p) {
+  if (p.startDay === 1) return p.start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const last = new Date(p.end.getTime() - DAY);
+  return p.start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' – ' +
+         last.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+const palette = p => PALETTE[p.start.getMonth() % PALETTE.length];
+const grad = p => `linear-gradient(135deg, ${palette(p)[0]}, ${palette(p)[1]})`;
+
+function summary(per, rows) {
+  const total = sum(rows), now = isCurrent(per);
+  const top = Object.entries(groupSum(rows, p => catOf(p.category).name)).sort((a, b) => b[1] - a[1])[0];
+  return {
+    period: per, total, count: rows.length, top: top ? top[0] : null,
+    perDay: total / (now ? elapsedDays(per) : totalDays(per)),
+    projected: now ? total / elapsedDays(per) * totalDays(per) : total,
+  };
+}
+
+/** One summary per billing month, newest first, back to the first payment. */
+function months() {
+  const day = S.settings.cycleDay, groups = {};
+  S.payments.forEach(p => {
+    if (p.currency !== cur()) return;
+    const k = periodOf(p.date, day).key;
+    (groups[k] = groups[k] || []).push(p);
+  });
+  const earliest = S.payments.length ? Math.min(...S.payments.map(p => p.date)) : Date.now();
+  const out = [];
+  let per = periodOf(Date.now(), day);
+  do {
+    out.push(summary(per, groups[per.key] || []));
+    per = prevPeriod(per);
+  } while (per.end.getTime() > earliest && out.length < 240);
+  return out;
+}
+
+/** [icon, icon colour, message] describing how the month is going. */
+function mood(m, budget, prev) {
+  if (m.count === 0) return ['wallet', '#90A99B', 'Nothing spent yet. Nice and quiet!'];
+  if (budget > 0) {
+    const used = m.projected / budget;
+    if (used < 0.6) return ['check', '#1FA855', "Chillin'. Loads of budget left"];
+    if (used < 0.9) return ['check', '#6CA82B', 'Looking good, right on track'];
+    if (used <= 1) return ['alert', '#D99A00', "Careful! Budget's getting tight"];
+    return ['up', '#E5484D', isCurrent(m.period) ? 'Heading over budget!' : 'Went over budget!'];
+  }
+  if (prev && prev.total > 0) {
+    return m.projected <= prev.total ? ['down', '#1FA855', 'Spending less than last month!'] : ['up', '#D99A00', 'Spending more than last month'];
+  }
+  return ['wallet', '#1FA855', 'Tracking every tap!'];
+}
+
+function guess(merchant) {
+  const n = String(merchant || '').toLowerCase().trim();
+  if (!n) return 'Other';
+  if (S.learned[n] && CAT[S.learned[n]]) return S.learned[n];
+  const padded = n + ' ';
+  const hit = CATS.find(c => c.keywords.some(k => startsWord(padded, k)));
+  return hit ? hit.name : 'Other';
+}
+
+/** Same rule as Code.gs: "tfl" matches "TfL Oyster" but not "Netflix"; short words must be whole words. */
+function startsWord(text, k) {
+  let i = text.indexOf(k);
+  while (i !== -1) {
+    const startOk = i === 0 || !/[a-z0-9]/.test(text.charAt(i - 1));
+    const endOk = k.length > 4 || /\s$/.test(k) || !/[a-z]/.test(text.charAt(i + k.length));
+    if (startOk && endOk) return true;
+    i = text.indexOf(k, i + 1);
+  }
+  return false;
+}
+
+// ───────── tracked merchants ─────────
+/** "Wellcome" matches "WELLCOME SUPERMARKET (TST)"; "Bus" matches "Bus" and "KMB Bus" but not "Business". */
+function matchesTerm(merchant, term) {
+  const t = String(term || '').toLowerCase().trim(), n = String(merchant || '').toLowerCase();
+  if (!t) return false;
+  let i = n.indexOf(t);
+  while (i !== -1) {
+    const startOk = i === 0 || !/[a-z0-9]/.test(n.charAt(i - 1));
+    const endOk = !/[a-z0-9]/.test(n.charAt(i + t.length));
+    if (startOk && endOk) return true;
+    i = n.indexOf(t, i + 1);
+  }
+  return false;
+}
+const inPeriod = (p, per) => p.date >= per.start.getTime() && p.date < per.end.getTime();
+function topCategory(rows, fallbackName) {
+  const top = Object.entries(rows.reduce((o, p) => { const k = catOf(p.category).name; o[k] = (o[k] || 0) + 1; return o; }, {}))
+    .sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : guess(fallbackName);
+}
+
+// ───────── views ─────────
+const bubbles = () => '<div class="bubbles"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="ring"></span></div>';
+const catBubble = (name, size = 20) => `<span class="emo" style="background:${catColor(name)}55">${icon(catIcon(name), size)}</span>`;
+
+function render() {
+  const app = $('#app');
+  if (!S.key) app.innerHTML = keyScreen();
+  else if (S.loadError && !S.loaded) app.innerHTML = errorScreen();
+  else if (!S.loaded) app.innerHTML = `<div class="center-screen"><div><div class="coin">${icon('wallet', 32, '#fff', 2.6)}</div>
+      <p class="muted" style="text-align:center;margin-top:18px">Counting your coins…</p></div></div>`;
+  else app.innerHTML = S.view.name === 'month' ? monthView() : S.view.name === 'merchant' ? merchantView() : homeView();
+}
+
+function homeView() {
+  const ms = months(), now = ms[0], past = ms.slice(1);
+  const max = Math.max(0, ...ms.map(m => m.total));
+  const last6 = ms.slice(0, 6).reverse();
+  const h = new Date().getHours();
+  const hello = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 22 ? 'Good evening' : 'Hey, night owl';
+  return `
+    <div class="top">
+      <div><div class="hello">${hello}</div><h1><span class="logo">${icon('leaf', 20, '#fff', 2.6)}</span>My Spending</h1></div>
+      <div class="top-btns">
+        <button class="toon icon-btn press" data-action="refresh" aria-label="Refresh">${icon('refresh', 20)}</button>
+        <button class="toon icon-btn press" data-action="settings" aria-label="Settings">${icon('sliders', 20)}</button>
+      </div>
+    </div>
+    ${hero(now, past[0])}
+    ${S.payments.length ? '' : welcome()}
+    ${last6.some(m => m.total > 0) ? chart(last6) : ''}
+    ${trackedCard()}
+    ${past.length ? '<div class="section">Every month</div>' + past.map((m, i) => monthCard(m, past[i + 1], max)).join('') : ''}
+    <button class="fab press" data-action="add" aria-label="Add payment">${icon('plus', 30, '#fff', 3.2)}</button>`;
+}
+
+function hero(m, prev) {
+  const [moodIcon, moodColor, line] = mood(m, S.settings.budget, prev);
+  const b = S.settings.budget, c = cur(), live = isCurrent(m.period);
+  let budget = '';
+  if (b > 0) {
+    const used = m.total / b, left = b - m.total;
+    const color = used > 1 ? '#FF6B6B' : used > 0.85 ? '#FFD54A' : '#C8F59A';
+    budget = `<div class="bar"><i style="width:${pct(used)}%;background:${color}"></i></div>
+      <div class="budget-note">${esc(left >= 0 ? `${money(left, c)} left of ${money(b, c)}` : `${money(-left, c)} over your ${money(b, c)} budget`)}</div>`;
+  }
+  return `
+    <div role="button" tabindex="0" class="toon hero press" style="background:${grad(m.period)}" data-action="open-month" data-start="${m.period.start.getTime()}">
+      ${bubbles()}
+      <div class="hero-top">
+        <div><span class="pill">${live ? 'THIS MONTH' : 'MONTH'}</span><h2 class="st">${esc(periodTitle(m.period))}</h2></div>
+        <div class="badge">${icon(moodIcon, 40, moodColor, 2.6)}</div>
+      </div>
+      <div class="label">Monthly bill</div>
+      <div class="big st">${esc(money(m.total, c))}</div>
+      <div class="mood">${esc(line)}</div>
+      ${budget}
+      <div class="pills">
+        <span class="pill">${icon('receipt', 14)} ${m.count}</span>
+        <span class="pill">${icon('calendar', 14)} ${esc(money(m.perDay, c))}/day</span>
+        ${live && m.count ? `<span class="pill">${icon('gauge', 14)} ${esc(money(m.projected, c))}</span>` : ''}
+      </div>
+      <div class="cta">See what I spent ${icon('arrow', 16, '#fff', 3)}</div>
+    </div>`;
+}
+
+function welcome() {
+  return `<div class="toon card-pad">
+    <div class="card-title">${icon('wallet', 20, 'var(--accent)')} Hi there!</div>
+    <div>Every Apple Pay tap will show up here once your Wallet Shortcut is set up. You can also add payments with the <b>+</b> button.</div>
+  </div>`;
+}
+
+function chart(ms) {
+  const max = Math.max(1, ...ms.map(m => m.total));
+  return `<div class="toon card-pad">
+    <div class="card-title">${icon('chart', 20, 'var(--accent)')} Last ${ms.length} months</div>
+    <div class="chart">${ms.map(m => `
+      <div class="col" data-action="open-month" data-start="${m.period.start.getTime()}">
+        <span class="val">${m.total > 0 ? esc(compact(m.total)) : ''}</span>
+        <div class="barv" style="height:${Math.max(6, m.total / max * 130)}px;background:${grad(m.period)}"></div>
+        <span class="mon">${esc(m.period.start.toLocaleDateString(undefined, { month: 'short' }))}</span>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function trackedCard() {
+  const terms = S.settings.tracked || [];
+  if (!terms.length) {
+    return S.payments.length ? `<div class="toon card-pad">
+      <div class="card-title">${icon('receipt', 20, 'var(--accent)')} Merchants</div>
+      <div class="muted">See how much you spend at a shop or on rides, like Wellcome, Bus or Train.</div>
+      <button class="toon wide press" data-action="settings" style="margin-top:14px">${icon('plus', 18)}<span>Pick merchants to track</span></button>
+    </div>` : '';
+  }
+  const c = cur(), now = periodOf(Date.now(), S.settings.cycleDay);
+  return `<div class="toon card-pad">
+    <div class="card-title title-row"><span>${icon('receipt', 20, 'var(--accent)')} Merchants</span><button class="link" data-action="settings">Edit</button></div>
+    ${terms.map((t) => {
+      const rows = S.payments.filter(p => p.currency === c && matchesTerm(p.merchant, t));
+      const month = sum(rows.filter(p => inPeriod(p, now)));
+      return `<div role="button" tabindex="0" class="cat press" data-action="open-merchant" data-term="${esc(t)}">
+        ${catBubble(topCategory(rows, t))}
+        <div class="mbody">
+          <div class="mrow"><b class="caption">${esc(t)}</b><b class="nowrap">${esc(money(sum(rows), c))}</b></div>
+          <div class="mrow small muted"><span class="caption">${rows.length} payment${rows.length === 1 ? '' : 's'}</span><span class="nowrap">${esc(money(month, c))} this month</span></div>
+        </div>
+        <span class="chev">${icon('chev', 20)}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function monthCard(m, prev, max) {
+  const p = m.period;
+  let change = '';
+  if (prev && prev.total > 0 && m.count > 0) {
+    const d = (m.total - prev.total) / prev.total;
+    change = `<span class="chip-change ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.round(Math.abs(d) * 100)}%</span>`;
+  }
+  const caption = m.count ? `${m.count} payment${m.count === 1 ? '' : 's'}${m.top ? ' · top: ' + esc(m.top) : ''}` : 'No payments';
+  return `
+    <div role="button" tabindex="0" class="toon month press" data-action="open-month" data-start="${p.start.getTime()}">
+      <div class="disc" style="background:${grad(p)}">
+        <b>${esc(p.start.toLocaleDateString(undefined, { month: 'short' }).toUpperCase())}</b>
+        <small>’${String(p.start.getFullYear()).slice(2)}</small>
+      </div>
+      <div class="mbody">
+        <div class="mrow"><span class="mtitle">${esc(periodTitle(p))}</span><span class="mtotal">${esc(money(m.total, cur()))}</span></div>
+        <div class="bar"><i style="width:${max > 0 ? pct(m.total / max) : 0}%;background:${palette(p)[0]}"></i></div>
+        <div class="mrow small"><span class="muted caption">${caption}</span>${change}</div>
+      </div>
+      <span class="chev">${icon('chev', 20)}</span>
+    </div>`;
+}
+
+function monthView() {
+  const per = periodOf(S.view.start, S.settings.cycleDay), c = cur();
+  const rows = S.payments.filter(p => p.date >= per.start.getTime() && p.date < per.end.getTime()).sort((a, b) => b.date - a.date);
+  const main = rows.filter(p => p.currency === c);
+  const total = sum(main);
+  const perDay = total / (isCurrent(per) ? elapsedDays(per) : totalDays(per));
+  const others = Object.entries(groupSum(rows.filter(p => p.currency !== c), p => p.currency));
+  const cats = Object.entries(groupSum(main, p => catOf(p.category).name)).sort((a, b) => b[1] - a[1]);
+
+  return `
+    <div class="detail-top">
+      <button class="toon back press" data-action="back">${icon('back', 18)} Back</button>
+      <h1 class="detail-title">${esc(periodTitle(per))}</h1>
+      <button class="toon icon-btn press" data-action="add" aria-label="Add payment">${icon('plus', 22)}</button>
+    </div>
+    <div class="toon hero" style="background:${grad(per)};text-align:center">
+      ${bubbles()}
+      <div class="label" style="margin-top:0">${isCurrent(per) ? 'Monthly bill so far' : 'Monthly bill'}</div>
+      <div class="big st" style="margin:6px 0 12px">${esc(money(total, c))}</div>
+      <div class="pills center">
+        <span class="pill">${icon('receipt', 14)} ${rows.length} payment${rows.length === 1 ? '' : 's'}</span>
+        <span class="pill">${icon('calendar', 14)} ${esc(money(perDay, c))}/day</span>
+        ${others.map(([code, v]) => `<span class="pill">+ ${esc(money(v, code))}</span>`).join('')}
+      </div>
+    </div>
+    ${cats.length ? `<div class="toon card-pad">
+      <div class="card-title">${icon('pie', 20, 'var(--accent)')} Where it went</div>
+      ${cats.map(([name, v]) => {
+        const share = total > 0 ? v / total : 0;
+        return `<div class="cat">
+          ${catBubble(name)}
+          <div class="mbody">
+            <div class="mrow"><span>${esc(name)}</span><span><b>${esc(money(v, c))}</b> <span class="muted small">${Math.round(share * 100)}%</span></span></div>
+            <div class="bar" style="height:11px"><i style="width:${pct(share)}%;background:${catColor(name)}"></i></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>` : ''}
+    ${rows.length ? dayList(rows, c, false)
+    : '<div class="toon card-pad" style="text-align:center"><div class="card-title" style="margin:0;justify-content:center">Nothing spent this month</div></div>'}`;
+}
+
+/** Payments (newest first) grouped under a heading per day. */
+function dayList(rows, c, withYear) {
+  const days = [];
+  rows.forEach(p => {
+    const k = new Date(p.date).toDateString();
+    const last = days[days.length - 1];
+    if (last && last.k === k) last.items.push(p); else days.push({ k, date: new Date(p.date), items: [p] });
+  });
+  const fmt = withYear ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'short' };
+  return days.map(d => `
+    <div class="day">
+      <span>${esc(d.date.toLocaleDateString(undefined, fmt))}</span>
+      <span>${esc(money(sum(d.items.filter(p => p.currency === c)), c))}</span>
+    </div>
+    ${d.items.map(paymentRow).join('')}`).join('');
+}
+
+/** Everything spent at one merchant: total, this month, a total per month, and each payment. */
+function merchantView() {
+  const term = S.view.term, c = cur(), day = S.settings.cycleDay;
+  const now = periodOf(Date.now(), day);
+  const rows = S.payments.filter(p => matchesTerm(p.merchant, term)).sort((a, b) => b.date - a.date);
+  const main = rows.filter(p => p.currency === c);
+  const total = sum(main), thisMonth = sum(main.filter(p => inPeriod(p, now)));
+  const others = Object.entries(groupSum(rows.filter(p => p.currency !== c), p => p.currency));
+  const byMonth = {};
+  main.forEach(p => {
+    const per = periodOf(p.date, day);
+    const m = byMonth[per.key] = byMonth[per.key] || { per, total: 0, count: 0 };
+    m.total += p.amount; m.count += 1;
+  });
+  const ms = Object.values(byMonth).sort((a, b) => b.per.start - a.per.start);
+  const max = Math.max(0, ...ms.map(m => m.total));
+  const color = catColor(topCategory(rows, term));
+
+  return `
+    <div class="detail-top">
+      <button class="toon back press" data-action="back">${icon('back', 18)} Back</button>
+      <h1 class="detail-title">${esc(term)}</h1>
+      <span class="toon icon-btn spacer"></span>
+    </div>
+    <div class="toon hero" style="background:${grad(now)};text-align:center">
+      ${bubbles()}
+      <div class="label" style="margin-top:0">Spent at ${esc(term)} in total</div>
+      <div class="big st" style="margin:6px 0 12px">${esc(money(total, c))}</div>
+      <div class="pills center">
+        <span class="pill">${icon('calendar', 14)} ${esc(money(thisMonth, c))} this month</span>
+        <span class="pill">${icon('receipt', 14)} ${rows.length} payment${rows.length === 1 ? '' : 's'}</span>
+        ${main.length ? `<span class="pill">${icon('gauge', 14)} ${esc(money(total / main.length, c))} each</span>` : ''}
+        ${others.map(([code, v]) => `<span class="pill">+ ${esc(money(v, code))}</span>`).join('')}
+      </div>
+    </div>
+    ${ms.length ? `<div class="toon card-pad">
+      <div class="card-title">${icon('chart', 20, 'var(--accent)')} By month</div>
+      ${ms.map(m => `<div role="button" tabindex="0" class="cat press" data-action="open-month" data-start="${m.per.start.getTime()}">
+        <div class="mbody">
+          <div class="mrow"><span class="caption">${esc(periodTitle(m.per))}</span><b>${esc(money(m.total, c))}</b></div>
+          <div class="bar" style="height:11px"><i style="width:${max > 0 ? pct(m.total / max) : 0}%;background:${color}"></i></div>
+          <div class="mrow small muted"><span>${m.count} payment${m.count === 1 ? '' : 's'}</span></div>
+        </div>
+        <span class="chev">${icon('chev', 20)}</span>
+      </div>`).join('')}
+    </div>` : ''}
+    ${rows.length ? dayList(rows, c, true)
+    : `<div class="toon card-pad" style="text-align:center"><div class="card-title" style="margin:0;justify-content:center">No payments at ${esc(term)} yet</div>
+       <div class="muted">Any merchant whose name contains “${esc(term)}” counts.</div></div>`}`;
+}
+
+function paymentRow(p) {
+  const name = catOf(p.category).name;
+  const time = new Date(p.date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `<div role="button" tabindex="0" class="toon row press" data-action="edit" data-id="${esc(p.id)}">
+    ${catBubble(name, 22)}
+    <span class="rbody"><b>${esc(p.merchant)}</b><small>${esc([p.card, time].filter(Boolean).join(' · '))}</small></span>
+    <span class="ramt">${esc(money(p.amount, p.currency))}</span>
+  </div>`;
+}
+
+function keyScreen() {
+  return `<div class="center-screen"><div class="toon keycard">
+    <div class="badge">${icon('key', 38, '#1FA855', 2.6)}</div>
+    <h2>Unlock My Spending</h2>
+    <p>${HOSTED && !S.api ? 'Paste your <b>Web app link</b> and your <b>APP_KEY</b>.' : 'Paste your <b>APP_KEY</b> from the setup step.'} You only need to do this once on this device.</p>
+    <form id="keyForm">
+      ${HOSTED && !S.api ? `<input class="field" name="api" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Web app link (ends in /exec)">` : ''}
+      <input class="field" name="key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="App key">
+      <button class="btn press" type="submit">Let me in</button>
+    </form>
+    ${S.keyError ? `<p class="err">${esc(S.keyError)}</p>` : ''}
+  </div></div>`;
+}
+
+function errorScreen() {
+  return `<div class="center-screen"><div class="toon keycard">
+    <div class="badge">${icon('alert', 38, '#D99A00', 2.6)}</div>
+    <h2>Couldn’t load</h2>
+    <p>${esc(S.loadError)}</p>
+    <button class="btn press" data-action="retry">Try again</button>
+  </div></div>`;
+}
+
+// ───────── editor & settings sheets ─────────
+function toLocalInput(d) {
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+
+function openEditor(p) {
+  let date = new Date();
+  if (!p && S.view.name === 'month') {
+    const per = periodOf(S.view.start, S.settings.cycleDay);
+    if (!isCurrent(per)) date = new Date(per.start.getTime() + 12 * 3600e3);
+  }
+  if (p) date = new Date(p.date);
+  S.editor = { id: p ? p.id : null, category: p ? catOf(p.category).name : 'Other', chosen: !!p, currency: p ? p.currency : cur() };
+
+  $('#sheet').innerHTML = `<div class="scrim" data-action="close-sheet"></div>
+    <form class="toon sheet" id="editor" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" data-action="close-sheet">Cancel</button>
+        <b>${p ? 'Edit payment' : 'New payment'}</b>
+        <button type="submit" id="saveBtn">Save</button>
+      </div>
+      <label class="field amount-row"><span>${esc(S.editor.currency)}</span>
+        <input name="amount" inputmode="decimal" placeholder="0.00" value="${p ? esc(p.amount) : ''}"></label>
+      <input class="field" name="merchant" placeholder="Merchant" value="${p ? esc(p.merchant) : ''}">
+      <input class="field" name="card" placeholder="Card (e.g. Visa •• 1234)" value="${p ? esc(p.card) : ''}">
+      <div class="lab">Category</div>
+      <div class="cats">${CATS.map(c => `
+        <button type="button" class="chip ${c.name === S.editor.category ? 'on' : ''}" style="--c:${catColor(c.name)}" data-action="pick-cat" data-cat="${esc(c.name)}">
+          ${icon(catIcon(c.name), 22)}<span>${esc(c.name)}</span></button>`).join('')}
+      </div>
+      <div class="lab">When</div>
+      <input class="field" type="datetime-local" name="date" value="${toLocalInput(date)}">
+      <textarea class="field" name="note" rows="2" placeholder="Note">${p ? esc(p.note) : ''}</textarea>
+      ${p ? `<button type="button" class="wide danger press" data-action="delete">${icon('trash', 18, '#fff')}<span>Delete payment</span></button>` : ''}
+    </form>`;
+  showSheet();
+  if (!p) setTimeout(() => { const a = document.querySelector('#editor [name=amount]'); a && a.focus(); }, 300);
+}
+
+function updateChips() {
+  document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('on', ch.dataset.cat === S.editor.category));
+}
+
+let lockedAt = 0;
+function showSheet() {
+  if (!document.body.classList.contains('locked')) {
+    lockedAt = window.scrollY;
+    document.body.style.top = -lockedAt + 'px';
+    document.body.classList.add('locked');
+  }
+  $('#sheet').classList.add('open');
+}
+
+function closeSheet() {
+  if (document.body.classList.contains('locked')) {
+    document.body.classList.remove('locked');
+    document.body.style.top = '';
+    window.scrollTo(0, lockedAt);
+  }
+  $('#sheet').classList.remove('open');
+  $('#sheet').innerHTML = '';
+  S.editor = null;
+}
+
+function guessCurrency() {
+  const region = (navigator.language || '').split('-')[1] || '';
+  const map = { US: 'USD', GB: 'GBP', LK: 'LKR', IN: 'INR', AU: 'AUD', CA: 'CAD', SG: 'SGD', AE: 'AED', JP: 'JPY', HK: 'HKD',
+    NZ: 'NZD', MY: 'MYR', PH: 'PHP', ZA: 'ZAR', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PK: 'PKR', BD: 'BDT', NP: 'NPR',
+    MV: 'MVR', QA: 'QAR', SA: 'SAR', KW: 'KWD', OM: 'OMR', BH: 'BHD', TH: 'THB', ID: 'IDR', KR: 'KRW', CN: 'CNY', BR: 'BRL', MX: 'MXN',
+    DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', NL: 'EUR', IE: 'EUR', PT: 'EUR', BE: 'EUR', AT: 'EUR', FI: 'EUR', GR: 'EUR' };
+  return map[region] || 'USD';
+}
+
+function openSettings(first) {
+  const selected = S.settings.currency || guessCurrency();
+  $('#sheet').innerHTML = `<div class="scrim" data-action="close-sheet"></div>
+    <form class="toon sheet" id="settingsForm">
+      <div class="sheet-head">
+        <button type="button" data-action="close-sheet">Close</button>
+        <b>Settings</b>
+        <button type="submit" id="saveBtn">Save</button>
+      </div>
+      ${first ? '<p class="hint">First things first: pick your currency and tap Save.</p>' : ''}
+      <label class="lab" for="cur">Currency</label>
+      <select class="field" id="cur" name="currency">${CURRENCIES.map(code =>
+        `<option value="${code}" ${code === selected ? 'selected' : ''}>${code} – ${esc(currencyName(code))}</option>`).join('')}</select>
+      <label class="lab" for="bud">Monthly budget <span class="muted">(optional)</span></label>
+      <input class="field" id="bud" name="budget" inputmode="decimal" placeholder="No budget" value="${S.settings.budget || ''}">
+      <label class="lab" for="cyc">Bill cycle starts on</label>
+      <select class="field" id="cyc" name="cycleDay">${Array.from({ length: 28 }, (_, i) => i + 1).map(d =>
+        `<option value="${d}" ${d === S.settings.cycleDay ? 'selected' : ''}>${d === 1 ? '1st (calendar months)' : 'Day ' + d + ' (like a card statement)'}</option>`).join('')}</select>
+      <label class="lab" for="trk">Merchants to track</label>
+      <input class="field" id="trk" name="tracked" autocomplete="off" placeholder="e.g. Wellcome, Bus, Train" value="${esc((S.settings.tracked || []).join(', '))}">
+      <p class="muted small" style="margin:-4px 2px 14px">Separate names with commas. Each one gets its own total on the home screen, counting every merchant whose name contains it.</p>
+      <button type="button" class="toon wide press" data-action="forget-key">${icon('key', 18)}<span>Forget the key on this device</span></button>
+    </form>`;
+  showSheet();
+}
+
+// ───────── data ─────────
+function apply(data) {
+  S.settings = data.settings;
+  S.payments = (data.payments || []).filter(p => p.date > 0);
+  S.learned = data.learned || {};
+}
+
+async function load(quiet) {
+  if (!quiet) { S.loaded = false; S.loadError = null; render(); }
+  try {
+    apply(await call('getData', S.key));
+    S.loaded = true;
+    S.keyError = null;
+    lsSet(S.key);
+    if (HOSTED) { apiSet(S.api); S.newLink = false; }
+    if (!S.editor) render();
+    if (!S.settings.currency && !S.editor) openSettings(true);
+    return true;
+  } catch (err) {
+    handleError(err, quiet);
+    return false;
+  }
+}
+
+function handleError(err, quiet) {
+  let msg = String((err && err.message) || err).replace(/^(Exception|Error):\s*/, '');
+  if (HOSTED && S.newLink && (msg === 'NO_CONNECTION' || msg === 'BAD_LINK')) {
+    // A link typed just now that doesn't answer: ask for it again rather than showing a dead end.
+    S.api = ''; S.key = null; S.loaded = false; S.newLink = false;
+    S.keyError = 'Couldn’t reach that link. Check it’s your Web app link (ends in /exec) and that the newest version is deployed.';
+    render();
+    return;
+  }
+  if (msg === 'NO_CONNECTION') msg = 'No connection. Check your internet and try again.';
+  if (msg === 'BAD_LINK') msg = 'The server sent something unexpected. Deploy the newest Code.gs as a new version.';
+  if (msg.indexOf('UNAUTHORIZED') !== -1) {
+    lsSet(null);
+    S.key = null; S.loaded = false;
+    S.keyError = 'That key didn’t work. Check it and try again.';
+    closeSheet();
+    render();
+    return;
+  }
+  if (!S.loaded && !quiet) { S.loadError = msg; render(); }
+  else toast(msg);
+}
+
+async function busy(fn) {
+  const btn = $('#saveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try { await fn(); }
+  catch (err) { handleError(err, true); if (btn) { btn.disabled = false; btn.textContent = 'Save'; } }
+}
+
+// ───────── events ─────────
+function go(view) {
+  S.stack.push({ view: S.view, scroll: window.scrollY });
+  S.view = view;
+  render(); window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'open-month') {
+    go({ name: 'month', start: Number(el.dataset.start) });
+  } else if (a === 'open-merchant') {
+    go({ name: 'merchant', term: el.dataset.term });
+  } else if (a === 'back') {
+    const prev = S.stack.pop() || { view: { name: 'home' }, scroll: 0 };
+    S.view = prev.view;
+    render(); window.scrollTo(0, prev.scroll);
+  } else if (a === 'add') {
+    openEditor(null);
+  } else if (a === 'edit') {
+    const p = S.payments.find(x => x.id === el.dataset.id);
+    if (p) openEditor(p);
+  } else if (a === 'pick-cat') {
+    S.editor.category = el.dataset.cat; S.editor.chosen = true; updateChips();
+  } else if (a === 'close-sheet') {
+    closeSheet();
+  } else if (a === 'settings') {
+    openSettings(false);
+  } else if (a === 'refresh') {
+    load(true).then(ok => ok && toast('All up to date'));
+  } else if (a === 'retry') {
+    load(false);
+  } else if (a === 'delete') {
+    const label = el.querySelector('span');
+    if (!el.dataset.armed) {
+      el.dataset.armed = '1'; label.textContent = 'Tap again to delete';
+      setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; label.textContent = 'Delete payment'; } }, 3000);
+      return;
+    }
+    const id = S.editor.id;
+    label.textContent = 'Deleting…';
+    busy(async () => { apply(await call('deletePayment', S.key, id)); closeSheet(); render(); toast('Deleted'); });
+  } else if (a === 'forget-key') {
+    lsSet(null); S.key = null; S.loaded = false; S.keyError = null;
+    if (HOSTED) { apiSet(null); S.api = ''; }
+    closeSheet(); render();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('role') === 'button') e.target.click();
+});
+
+document.addEventListener('input', e => {
+  if (e.target.name === 'merchant' && S.editor && !S.editor.chosen) {
+    S.editor.category = guess(e.target.value);
+    updateChips();
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'keyForm') {
+    const k = f.key.value.trim();
+    if (f.api) {
+      const link = f.api.value.trim().replace(/\/dev$/, '/exec');
+      if (!API_RE.test(link)) { S.keyError = 'The link should start with https://script.google.com and end in /exec.'; render(); return; }
+      S.api = link; S.newLink = true;
+    }
+    if (!k) return;
+    S.key = k; S.keyError = null;
+    load(false);
+  } else if (f.id === 'editor') {
+    if (!/[0-9]/.test(f.amount.value)) { toast('Add an amount first'); return; }
+    const ed = S.editor;
+    const payload = {
+      id: ed.id, amount: f.amount.value.trim(), currency: ed.currency, merchant: f.merchant.value, card: f.card.value,
+      category: ed.category, categoryChosen: ed.chosen, note: f.note.value,
+      date: f.date.value ? new Date(f.date.value).getTime() : Date.now(),
+    };
+    busy(async () => { apply(await call('savePayment', S.key, payload)); closeSheet(); render(); toast(ed.id ? 'Updated' : 'Added'); });
+  } else if (f.id === 'settingsForm') {
+    const next = { currency: f.currency.value, budget: Number(String(f.budget.value).replace(/[^0-9.]/g, '')) || 0, cycleDay: Number(f.cycleDay.value),
+      tracked: f.tracked.value.split(',').map(x => x.trim()).filter(Boolean) };
+    busy(async () => { apply(await call('saveSettings', S.key, next)); closeSheet(); render(); toast('Settings saved'); });
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.loaded && !S.editor) load(true);
+});
+
+// ───────── start ─────────
+S.api = HOSTED ? apiGet() : '';
+S.key = URL_KEY || lsGet();
+if (HOSTED) {
+  // Log in from the link itself: …/my-spending/#k=APP_KEY&api=WEB_APP_LINK. The part after # never
+  // leaves the phone (browsers don't send it to the website), and a Home Screen icon made from this
+  // link logs straight in every time, even if iOS has cleared the page's storage.
+  const h = new URLSearchParams(location.hash.slice(1));
+  const hk = (h.get('k') || '').trim(), ha = (h.get('api') || '').trim();
+  if (/^[A-Za-z0-9]{16,128}$/.test(hk)) S.key = hk;
+  if (API_RE.test(ha)) S.api = ha;
+  if (!S.api) S.key = null;
+}
+if (S.key) load(false); else render();
+</script>
+</body>
+</html>
